@@ -8,18 +8,14 @@
 This assignment implements **secure user-profile updates** in a recommendation system under the additive secret-sharing model.  
 
 We represent users and items by latent vectors:
-- $ U \in \mathbb{Z}^{m \times k} $ (user profiles)  
-- $ V \in \mathbb{Z}^{n \times k} $ (item profiles)  
+- $U \in \mathbb{Z}^{m \times k}$ (user profiles)  
+- $V \in \mathbb{Z}^{n \times k}$ (item profiles)  
 
 A prediction for the interaction of user $i$ and item $j$ is: 
-$
-\hat{r}_{ij} = \langle u_i, v_j \rangle
-$
+$$\hat{r}_{ij} = \langle u_i, v_j \rangle$$
 
 After each query, user profiles are updated as:
-$
-u_i \leftarrow u_i + v_j \cdot (1 - \langle u_i, v_j \rangle).
-$
+$$u_i \leftarrow u_i + v_j \cdot (1 - \langle u_i, v_j \rangle).$$
 
 To preserve privacy, **U and V are secret-shared** between two parties (P0 and P1). The helper (P2) distributes blinds for MPC.
 
@@ -56,21 +52,15 @@ We use **additive secret sharing over a finite field $\mathbb{Z}_p$**, where $p$
     For any value $x \in \mathbb{Z}_p$:  
     1. Choose a random share $x_0 \in \mathbb{Z}_p$.  
     2. Set the other share as:
-    $
-    x_1 = (x - x_0) \bmod p
-    $
+    $x_1 = (x - x_0) \bmod p$
     3. Give $x_0$ to Party P0 and $x_1$ to Party P1.  
 
     Now:
-    $
-    x = (x_0 + x_1) \bmod p.
-    $
+    $$x = (x_0 + x_1) \bmod p$$
 
     The same principle extends to vectors. For any vector $v \in \mathbb{Z}_p^k$:  
     - Generate shares $v_0, v_1$ such that:
-    $
-    v = v_0 + v_1 \pmod p
-    $
+    $$v = v_0 + v_1 \pmod p$$
 
 
 2. **Initialization of Matrix $U$ and $V$**
@@ -82,13 +72,9 @@ We use **additive secret sharing over a finite field $\mathbb{Z}_p$**, where $p$
 
     For a query of user $i$, the `gen_queries.cpp` selects the column vector $v_j$ of $V$ and sends it to P0 and P1 without revealing $j$. This is done as follows:
     1. Encode $j$ as a one-hot basis vector $e_j \in \mathbb{Z}_p^n$. Example for $n=5, j=3$:
-    $
-    e_j = [0, 0, 0, 1, 0]
-    $
+    $$e_j = [0, 0, 0, 1, 0]$$
     2. Generate random shares $e_j^0, e_j^1$ such that:
-    $
-    e_j = e_j^0 + e_j^1 \pmod p
-    $
+    $$e_j = e_j^0 + e_j^1 \pmod p$$
     3. Party P0 holds $e_j^0$, Party P1 holds $e_j^1$.  
 
     When both parties perform oblivious read on their $V$-shares with their $e_j$-shares, they obliviously obtain shares of $v_j$ without revealing $j$.
@@ -99,7 +85,7 @@ We use **additive secret sharing over a finite field $\mathbb{Z}_p$**, where $p$
 
     - P2 generates a random triples for each party and send it to them:
         - P0 gets $X_0, Y_0, \alpha_0, \quad \text{where } \alpha_0 = X_{1} \cdot Y_0 + \alpha \pmod p$
-        - P1 gets $X_1, Y_1, \alpha_1, \quad \text{where } \alpha_1 = X_{0} \cdot Y_1 - \alpha \pmod p $
+        - P1 gets $X_1, Y_1, \alpha_1, \quad \text{where } \alpha_1 = X_{0} \cdot Y_1 - \alpha \pmod p$
     - Each party uses these blinds to get additive shares of $z = D \cdot t$.
 ---
 
@@ -119,9 +105,7 @@ We use **additive secret sharing over a finite field $\mathbb{Z}_p$**, where $p$
 
 4. **Update**  
    For each coordinate $t$:  
-   $
-   u_i[t] \leftarrow u_i[t] + v_j[t] \cdot \delta
-   $
+   $$u_i[t] \leftarrow u_i[t] + v_j[t] \cdot \delta$$
    performed via secure multiplication using Du-Attalah protocol.
 
 ---
@@ -142,17 +126,13 @@ The communication steps are as follows:
         - P0 generates $U_0, V_0$.
         - P1 generates $U_1, V_1$.
     - Together, they satisfy:
-    $
-    U = U_0 + U_1, \quad V = V_0 + V_1
-    $
+    $$U = U_0 + U_1, \quad V = V_0 + V_1$$
 
 2. **Oblivious Read (to obtain shares of $V[j]$)**
    - P2 generates blinds for each column of $V$ and shares them with P0 and P1.  
    - P0 and P1 hold their shares of the one-hot vector $e_j$.  
    - For each column $c \in [k]$, P0 and P1 run:
-     $
-     v_j[c] = \langle V[:,c], e_j \rangle
-     $
+     $$v_j[c] = \langle V[:,c], e_j \rangle$$
      via Du-Attalah protocol.  
    - At the end, P0 holds $v_j^0$, P1 holds $v_j^1$.
    - So, vectors of length $n$ are sent for $k$ time for oblivious read by P2 to each P1 and P2. P1 and P2 exchange their blinded shares of length $n$ with each other for $k$ time as well.
