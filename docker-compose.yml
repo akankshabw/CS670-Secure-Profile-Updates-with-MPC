@@ -1,0 +1,55 @@
+services:
+  gen_queries:
+    build: .
+    container_name: gen_queries
+    command: ./gen_queries ${M} ${N} ${K} ${Q}
+    volumes:
+      - ./output:/app/output
+    env_file:
+      - .env
+    networks:
+      - mpc_net
+
+  p2:
+    build: .
+    container_name: p2
+    command: ./p2 ${M} ${N} ${K} ${Q}
+    env_file:
+      - .env
+    depends_on:
+      - gen_queries 
+    networks:
+      - mpc_net
+
+  p1:
+    build: .
+    container_name: p1
+    command: ./p1 ${M} ${N} ${K} ${Q}
+    env_file:
+      - .env
+    volumes:
+      - ./output:/app/output
+    depends_on:
+      - gen_queries
+      - p2
+    networks:
+      - mpc_net
+
+  p0:
+    build: .
+    container_name: p0
+    command: ./p0 ${M} ${N} ${K} ${Q}
+    env_file:
+      - .env
+    depends_on:
+      - gen_queries
+      - p2
+      - p1
+    volumes:
+      - ./output:/app/output
+    networks:
+      - mpc_net
+
+networks:
+  mpc_net:
+    driver: bridge
